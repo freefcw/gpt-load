@@ -29,3 +29,21 @@ func TestProxyCanonicalIdentityNormalizesHostAndDefaultPort(t *testing.T) {
 		t.Fatalf("equivalent endpoints were not normalized: %#v / %#v", left, right)
 	}
 }
+
+func TestCanonicalConnectionPreservesIPv6ZoneCase(t *testing.T) {
+	kept, err := CanonicalConnection(Config{Mode: ModeCustom, URL: "https://[FE80::1%25Eth0]:443"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "https://[fe80::1%25Eth0]"
+	if kept.URL != want {
+		t.Fatalf("CanonicalConnection() URL = %q, want %q", kept.URL, want)
+	}
+	other, err := CanonicalConnection(Config{Mode: ModeCustom, URL: "https://[fe80::1%25eth0]"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if kept == other {
+		t.Fatalf("zone case was folded: %#v", kept)
+	}
+}

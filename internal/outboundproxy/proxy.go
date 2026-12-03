@@ -102,7 +102,7 @@ func normalizeCustom(endpoint string) (Config, error) {
 	}
 	parsed.Scheme = strings.ToLower(parsed.Scheme)
 	switch parsed.Scheme {
-	case "http", "socks5":
+	case "http", "https", "socks5":
 	default:
 		return Config{}, ErrInvalidConfig
 	}
@@ -143,10 +143,7 @@ func CanonicalConnection(input Config) (Config, error) {
 	if err != nil {
 		return Config{}, ErrInvalidConfig
 	}
-	host := strings.ToLower(endpoint.Hostname())
-	if ip := net.ParseIP(host); ip != nil {
-		host = ip.String()
-	}
+	host := canonicalProxyHost(endpoint.Hostname())
 	port := endpoint.Port()
 	if port != "" {
 		number, err := strconv.ParseUint(port, 10, 16)
@@ -155,7 +152,7 @@ func CanonicalConnection(input Config) (Config, error) {
 		}
 		port = strconv.FormatUint(number, 10)
 	}
-	if endpoint.Scheme == "http" && port == "80" {
+	if (endpoint.Scheme == "http" && port == "80") || (endpoint.Scheme == "https" && port == "443") {
 		port = ""
 	}
 	if port != "" {
@@ -167,6 +164,22 @@ func CanonicalConnection(input Config) (Config, error) {
 	}
 	config.URL = endpoint.String()
 	return config, nil
+}
+
+// canonicalProxyHost lowercases DNS names and writes IP addresses in their
+// canonical form. An IPv6 zone identifier is an interface name on some hosts,
+// so its case is preserved and two different zones stay distinct.
+func canonicalProxyHost(hostname string) string {
+	address, zone, hasZone := strings.Cut(hostname, "%")
+	if ip := net.ParseIP(address); ip != nil {
+		address = ip.String()
+	} else {
+		address = strings.ToLower(address)
+	}
+	if !hasZone {
+		return address
+	}
+	return address + "%" + zone
 }
 
 // Display returns the safe UI representation of one proxy override.

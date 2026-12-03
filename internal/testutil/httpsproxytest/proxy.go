@@ -87,7 +87,10 @@ func Isolated(t *testing.T) bool {
 	if os.Getenv(key) == t.Name() {
 		return true
 	}
-	command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^"+regexp.QuoteMeta(t.Name())+"$")
+	// Re-exec this test binary only. The test name is quoted for -test.run, and
+	// no request data reaches the command. Fallback certificate roots can be
+	// installed once per process, so the HTTPS proxy test needs a subprocess.
+	command := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^"+regexp.QuoteMeta(t.Name())+"$") // nosemgrep: go.lang.security.audit.dangerous-exec-command
 	command.Env = append(os.Environ(), key+"="+t.Name(), "GODEBUG=x509usefallbackroots=1")
 	if output, err := command.CombinedOutput(); err != nil {
 		t.Fatalf("TLS proxy test subprocess: %v\n%s", err, output)

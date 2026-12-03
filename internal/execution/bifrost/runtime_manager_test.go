@@ -185,6 +185,7 @@ func TestRuntimeHTTPSProxyTunnelsUnaryAndSSE(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+		w.Header().Set("Connection", "close")
 		if input.Stream {
 			w.Header().Set("Content-Type", "text/event-stream")
 			_, _ = io.WriteString(w, "data: {\"id\":\"chatcmpl\",\"object\":\"chat.completion.chunk\",\"model\":\"served\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"via proxy\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n")
@@ -202,16 +203,17 @@ func TestRuntimeHTTPSProxyTunnelsUnaryAndSSE(t *testing.T) {
 		Source: outboundproxy.SourceGroup,
 	}
 	result := runtime.Execute(t.Context(), spec)
-	if result.Error != nil || !bytes.Contains(result.Body, []byte("via proxy")) {
-		t.Fatalf("unary result = %+v", result)
+	connectsBeforeStream := proxy.Connects.Load()
+	if result.Error != nil || !bytes.Contains(result.Body, []byte("via proxy")) || connectsBeforeStream == 0 {
+		t.Fatalf("unary result = %+v, CONNECTs = %d", result, connectsBeforeStream)
 	}
 	var stream bytes.Buffer
 	terminal := runtime.ExecuteStream(t.Context(), spec, func(event execution.StreamEvent) error {
 		stream.Write(event.Data)
 		return nil
 	})
-	if terminal.Error != nil || !strings.Contains(stream.String(), "via proxy") || proxy.Connects.Load() == 0 {
-		t.Fatalf("stream result = %+v, events = %q, CONNECTs = %d", terminal, &stream, proxy.Connects.Load())
+	if terminal.Error != nil || !strings.Contains(stream.String(), "via proxy") || proxy.Connects.Load() <= connectsBeforeStream {
+		t.Fatalf("stream result = %+v, events = %q, CONNECTs = %d, before stream = %d", terminal, &stream, proxy.Connects.Load(), connectsBeforeStream)
 	}
 
 	const user, password = "fixture-proxy-user", "fixture-proxy-password"

@@ -26,6 +26,7 @@ func TestCodexHTTPUsesHTTPSProxy(t *testing.T) {
 		if r.Header.Get("Proxy-Authorization") != "" {
 			t.Error("proxy authentication reached the upstream")
 		}
+		w.Header().Set("Connection", "close")
 		w.Header().Set("Content-Type", "text/event-stream")
 		_, _ = io.WriteString(w, "data: "+completed+"\n\n")
 	}))
@@ -39,8 +40,9 @@ func TestCodexHTTPUsesHTTPSProxy(t *testing.T) {
 	}
 	executor := NewExecutor()
 	result, err := executor.Execute(t.Context(), "fixture", credential, request)
-	if err != nil || !strings.Contains(string(result.Payload), "resp_proxy") {
-		t.Fatalf("Codex result = %s, err = %v", result.Payload, err)
+	connectsBeforeStream := proxy.Connects.Load()
+	if err != nil || !strings.Contains(string(result.Payload), "resp_proxy") || connectsBeforeStream == 0 {
+		t.Fatalf("Codex result = %s, err = %v, CONNECTs = %d", result.Payload, err, connectsBeforeStream)
 	}
 	stream, err := executor.ExecuteStream(t.Context(), "fixture", credential, request)
 	if err != nil {
@@ -53,8 +55,8 @@ func TestCodexHTTPUsesHTTPSProxy(t *testing.T) {
 		}
 		streamed.Write(chunk.Payload)
 	}
-	if !strings.Contains(streamed.String(), "resp_proxy") || proxy.Connects.Load() == 0 {
-		t.Fatalf("Codex stream = %q, CONNECTs = %d", &streamed, proxy.Connects.Load())
+	if !strings.Contains(streamed.String(), "resp_proxy") || proxy.Connects.Load() <= connectsBeforeStream {
+		t.Fatalf("Codex stream = %q, CONNECTs = %d, before stream = %d", &streamed, proxy.Connects.Load(), connectsBeforeStream)
 	}
 }
 

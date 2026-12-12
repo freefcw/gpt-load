@@ -32,7 +32,7 @@ func TestModelLimitsHTTPReadsPublishedCatalog(t *testing.T) {
 	generation := limitCatalog()
 	generation.Providers["openai"] = generation.Providers["first"]
 	runtime.Publish(generation)
-	handler := NewHandlerWithLifecycle(manager, state.NewCredentialRegistry(), channel.NewRegistry(), nil, &decryptPanicEncryption{Service: keyService}, panicForwarder{}, dialect.NewSet(), health.NewStatsStore(), health.NewMutationCoordinator(), nil, nil, nil, nil, nil, nil, runtime, nil)
+	handler := NewHandlerWithLifecycle(manager, state.NewCredentialRegistry(), channel.NewRegistry(), nil, &decryptPanicEncryption{Service: keyService}, panicForwarder{}, dialect.NewSet(), health.NewStatsStore(), health.NewMutationCoordinator(), nil, nil, nil, nil, nil, nil, runtime, nil, nil)
 	handler.registry = panicRuntimeRegistry{}
 	engine := gin.New()
 	bindGatewayRoutesForTest(t, engine, handler)

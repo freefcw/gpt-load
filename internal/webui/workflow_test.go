@@ -25,7 +25,7 @@ const (
 	dockerLoginActionRef      = "docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550"
 	dockerMetadataActionRef   = "docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302"
 	dockerBuildActionRef      = "docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc"
-	githubReleaseActionRef    = "softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3"
+	githubReleaseActionRef    = "softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60"
 )
 
 func TestWebCICompositeActionRunsCompleteFrontendGate(t *testing.T) {
@@ -2722,7 +2722,7 @@ func TestDockerfileRuntimePinsPatchedAlpinePackages(t *testing.T) {
 	runtimeStage := content[runtimeStart : runtimeStart+1+runtimeEnd]
 
 	// 基础镜像尚未包含的安全修复版本在此显式固定，避免发布前漏洞扫描阻断。
-	upgrade := "apk add --no-cache libcrypto3=3.5.9-r0 libssl3=3.5.9-r0 zlib=1.4-r0"
+	upgrade := "apk add --no-cache busybox=1.37.0-r32 libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 zlib=1.4-r0"
 	upgradeIndex := strings.Index(runtimeStage, upgrade)
 	if upgradeIndex < 0 {
 		t.Fatalf("Dockerfile runtime stage does not pin patched Alpine packages via %q", upgrade)
